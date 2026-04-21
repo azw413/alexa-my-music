@@ -1,0 +1,114 @@
+{
+    "interactionModel": {
+        "languageModel": {
+            "invocationName": "my music",
+            "intents": [
+                {
+                    "name": "AMAZON.CancelIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.HelpIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.StopIntent",
+                    "samples": []
+                },
+                {
+                    "name": "PlayMusicIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "play music by {query}",
+                        "play song {query}",
+                        "play {query}"
+                    ]
+                },
+                {
+                    "name": "AMAZON.NavigateHomeIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.FallbackIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.PauseIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.ResumeIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.NextIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.PreviousIntent",
+                    "samples": []
+                },
+                {
+                    "name": "WhatsPlayingIntent",
+                    "slots": [],
+                    "samples": [
+                        "What's this song",
+                        "What's this",
+                        "What's this track",
+                        "What's playing"
+                    ]
+                },
+                {
+                    "name": "CatalogQueryIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "do we have any works by {query}",
+                        "do we have anything by {query}",
+                        "do we have any music by {query}",
+                        "do I have anything by {query}",
+                        "do I have any works by {query}",
+                        "what do I have by {query}",
+                        "what works do I have by {query}",
+                        "what music do I have by {query}",
+                        "what songs do I have by {query}",
+                        "what albums do I have by {query}",
+                        "what do we have by {query}",
+                        "what music do we have by {query}",
+                        "what works do we have by {query}",
+                        "do I own anything by {query}"
+                    ]
+                },
+                {
+                    "name": "ShuffleMusicIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "shuffle {query}",
+                        "shuffle songs",
+                        "shuffle music",
+                        "shuffle tracks",
+                        "shuffle",
+                        "shuffle tracks by {query}",
+                        "shuffle songs by {query}",
+                        "shuffle music by {query}"
+                    ]
+                }
+            ],
+            "types": []
+        }
+    }
+}

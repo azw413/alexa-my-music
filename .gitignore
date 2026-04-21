@@ -1,0 +1,27 @@
+# Rust build artifacts
+/target/
+
+# Cargo / Rust tool metadata
+**/*.rs.bk
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Local config overrides
+config/local.env
+config/*.local
+
+# Runtime data and logs
+*.log
+*.pid
+
+# macOS
+.DS_Store
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
