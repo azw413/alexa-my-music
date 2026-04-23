@@ -25,7 +25,9 @@ async fn main() -> anyhow::Result<()> {
 
     info!(
         tracks = catalog.len(),
+        playlists = catalog.playlist_len(),
         media_root = %settings.media_root.display(),
+        playlist_root = ?settings.playlist_root.as_ref().map(|path| path.display().to_string()),
         sample_track = ?settings.sample_track.as_ref().map(|path| path.display().to_string()),
         "catalog loaded"
     );

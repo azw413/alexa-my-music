@@ -13,7 +13,9 @@ pub struct AlexaRequestEnvelope {
 #[serde(tag = "type")]
 pub enum AlexaRequest {
     LaunchRequest {},
-    IntentRequest { intent: AlexaIntent },
+    IntentRequest {
+        intent: AlexaIntent,
+    },
     #[serde(rename = "AudioPlayer.PlaybackStarted")]
     AudioPlayerPlaybackStarted {
         token: String,

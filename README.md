@@ -14,9 +14,11 @@ Implemented today:
 - Tag-aware catalog scan using `lofty`, with filesystem fallback when tags are missing
 - In-memory catalog matching by track title, album, artist, composer, and path text
 - Heuristic work grouping for numbered classical works such as symphonies
+- Extended M3U/M3U8 playlist scanning from an optional playlist folder
 - Streaming of indexed `.mp3` and `.m4a` files by token
-- In-memory queueing for track, work, album, and artist-style matches
+- In-memory queueing for track, work, album, artist, and playlist-style matches
 - Queue controls for next, previous, resume, and shuffle
+- Add the currently playing track to an existing or new M3U8 playlist
 - `What's playing`, catalog query, help, and fallback responses
 - Terminal logging for Alexa requests, resolution, queue state, and audio streaming
 - Checked-in Alexa interaction model in [skill.json](/Users/andrew/RustRover/alexa-my-music/skill.json)
@@ -52,6 +54,8 @@ Arguments:
   Required. Root folder to scan for audio files.
 - `--sample-track <PATH>`
   Optional. Startup fallback track inside the media root.
+- `--playlist-root <PATH>`
+  Optional. Folder to scan for `.m3u` and `.m3u8` playlists.
 - `--skill-name <NAME>`
   Default: `MyMusic`
 
@@ -71,6 +75,7 @@ cargo run -- \
   --bind 0.0.0.0:3001 \
   --public-base-url https://music.example.com \
   --media-root "/absolute/path/to/your/music/library" \
+  --playlist-root "/absolute/path/to/your/playlists" \
   --sample-track "/absolute/path/to/your/music/library/Some Artist/Some Album/01-Track.mp3"
 ```
 
@@ -80,6 +85,7 @@ Environment variable form:
 export MY_MUSIC_BIND=0.0.0.0:3001
 export MY_MUSIC_PUBLIC_BASE_URL=https://music.example.com
 export MY_MUSIC_MEDIA_ROOT="/absolute/path/to/your/music/library"
+export MY_MUSIC_PLAYLIST_ROOT="/absolute/path/to/your/playlists"
 export MY_MUSIC_SKILL_NAME=MyMusic
 cargo run
 ```
@@ -97,8 +103,57 @@ Notes:
 
 - `MY_MUSIC_MEDIA_ROOT` or `--media-root` is required
 - `MY_MUSIC_SAMPLE_TRACK` or `--sample-track` is optional
+- `MY_MUSIC_PLAYLIST_ROOT` or `--playlist-root` is optional
 - if no sample track is specified, the scanner uses the first indexed track
 - Alexa must reach the service over public HTTPS, even if the Rust server itself listens on plain HTTP behind a reverse proxy
+
+## Playlists
+
+Playlist support uses extended M3U/M3U8 files.
+
+Example:
+
+```m3u
+#EXTM3U
+#EXTINF:180, Bob Dylan - She Belongs To Me
+Bob Dylan/Bob Dylan's Greatest Hits Vol. II (Disc 2)/01_SHE_BELONGS_TO_ME.MP3
+#EXTINF:240, Bob Dylan - All Along The Watchtower
+Bob Dylan/Bob Dylan's Greatest Hits Vol. II (Disc 2)/02_ALL_ALONG_THE_WATCHTOWER.MP3
+```
+
+Playlist entries may be absolute paths or relative paths. Relative paths are resolved against:
+
+- `--media-root`
+- the folder containing the playlist file
+
+The playlist name is derived from the playlist filename. For example:
+
+- `Sunday Morning.m3u8` becomes `Sunday Morning`
+- `Driving.m3u` becomes `Driving`
+
+Queries such as `play playlist Sunday Morning`, `play Sunday Morning playlist`, or `shuffle playlist Driving` are resolved against indexed playlist names before ordinary catalog matching.
+
+You can also add the currently playing track to a playlist:
+
+- `add this track to playlist Early Music`
+- `add this song to playlist Favourites`
+- `add track to a new playlist Electronic`
+
+If the playlist already exists, the track is appended unless it is already present. If it does not exist, the service creates a new `.m3u8` file under `--playlist-root`.
+
+While a playlist is playing, you can also remove the current track from that playlist:
+
+- `delete this track from playlist`
+- `remove this song from playlist`
+
+This only works for the active playlist queue because the command intentionally does not ask Alexa to capture a playlist name.
+
+Playlist deletion is supported, but always asks for confirmation first:
+
+- `delete playlist`
+- `delete playlist Early Music`
+
+If no playlist name is given, the active playlist queue is used. After Alexa asks for confirmation, answer `yes` to delete the backing `.m3u8` file or `no` to cancel.
 
 ## Alexa Console Setup
 
@@ -184,6 +239,24 @@ Sample utterances:
 - `shuffle music by {query}`
 - `shuffle tracks by {query}`
 
+#### `PlayPlaylistIntent`
+
+Sample utterances:
+
+- `play playlist {query}`
+- `play the playlist {query}`
+- `play my playlist {query}`
+- `play {query} playlist`
+
+#### `ShufflePlaylistIntent`
+
+Sample utterances:
+
+- `shuffle playlist {query}`
+- `shuffle the playlist {query}`
+- `shuffle my playlist {query}`
+- `shuffle {query} playlist`
+
 #### `WhatsPlayingIntent`
 
 No slots required.
@@ -209,6 +282,36 @@ Sample utterances:
 
 The checked-in [skill.json](/Users/andrew/RustRover/alexa-my-music/skill.json) includes a broader set of catalog-query utterances than the examples listed here.
 
+#### `AddToPlaylistIntent`
+
+Sample utterances:
+
+- `add this track to playlist {query}`
+- `add this song to playlist {query}`
+- `add track to playlist {query}`
+- `add this track to a new playlist {query}`
+- `add track to a new playlist {query}`
+
+#### `RemoveFromPlaylistIntent`
+
+Sample utterances:
+
+- `delete this track from playlist`
+- `delete this song from playlist`
+- `remove this track from playlist`
+- `remove this song from playlist`
+- `take this track off the playlist`
+
+#### `DeletePlaylistIntent`
+
+Sample utterances:
+
+- `delete playlist`
+- `delete this playlist`
+- `delete playlist {query}`
+- `delete the playlist {query}`
+- `remove playlist {query}`
+
 ### Built-in Intents To Enable
 
 - `AMAZON.NextIntent`
@@ -224,6 +327,7 @@ The checked-in [skill.json](/Users/andrew/RustRover/alexa-my-music/skill.json) i
 ### Practical Notes
 
 - `play music by Elgar` only works if Alexa maps it to `PlayMusicIntent` and fills the `query` slot
+- playlist phrases work best through `PlayPlaylistIntent` or `ShufflePlaylistIntent`, both using a `query` slot
 - `shuffle` with no query depends on `AMAZON.ShuffleOnIntent` and an already active queue
 - `next` and `previous` are intentionally silent transport controls
 - `what's playing` is the intended place to speak track metadata without changing the queue
@@ -277,7 +381,8 @@ Start the Rust service like this behind that proxy:
 cargo run --release -- \
   --bind 127.0.0.1:3001 \
   --public-base-url https://music.example.com \
-  --media-root "/srv/music"
+  --media-root "/srv/music" \
+  --playlist-root "/srv/playlists"
 ```
 
 ## Operational Notes

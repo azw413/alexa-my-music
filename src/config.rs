@@ -5,12 +5,19 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 
 #[derive(Debug, Clone, Parser)]
-#[command(name = "alexa-my-music", about = "Minimal Alexa-compatible music backend")]
+#[command(
+    name = "alexa-my-music",
+    about = "Minimal Alexa-compatible music backend"
+)]
 pub struct Cli {
     #[arg(long, env = "MY_MUSIC_BIND", default_value = "127.0.0.1:3000")]
     pub bind: SocketAddr,
 
-    #[arg(long, env = "MY_MUSIC_PUBLIC_BASE_URL", default_value = "http://127.0.0.1:3000")]
+    #[arg(
+        long,
+        env = "MY_MUSIC_PUBLIC_BASE_URL",
+        default_value = "http://127.0.0.1:3000"
+    )]
     pub public_base_url: String,
 
     #[arg(long, env = "MY_MUSIC_MEDIA_ROOT")]
@@ -18,6 +25,9 @@ pub struct Cli {
 
     #[arg(long, env = "MY_MUSIC_SAMPLE_TRACK")]
     pub sample_track: Option<PathBuf>,
+
+    #[arg(long, env = "MY_MUSIC_PLAYLIST_ROOT")]
+    pub playlist_root: Option<PathBuf>,
 
     #[arg(long, env = "MY_MUSIC_SKILL_NAME", default_value = "MyMusic")]
     pub skill_name: String,
@@ -29,6 +39,7 @@ pub struct Settings {
     pub public_base_url: String,
     pub media_root: PathBuf,
     pub sample_track: Option<PathBuf>,
+    pub playlist_root: Option<PathBuf>,
     pub skill_name: String,
 }
 
@@ -66,11 +77,25 @@ impl Cli {
             })
             .transpose()?;
 
+        let playlist_root = self
+            .playlist_root
+            .map(|playlist_root| -> Result<PathBuf> {
+                if !playlist_root.exists() {
+                    bail!("playlist root does not exist: {}", playlist_root.display());
+                }
+
+                playlist_root
+                    .canonicalize()
+                    .with_context(|| format!("failed to canonicalize {}", playlist_root.display()))
+            })
+            .transpose()?;
+
         Ok(Settings {
             bind: self.bind,
             public_base_url: self.public_base_url.trim_end_matches('/').to_owned(),
             media_root,
             sample_track,
+            playlist_root,
             skill_name: self.skill_name,
         })
     }

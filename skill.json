@@ -12,6 +12,14 @@
                     "samples": []
                 },
                 {
+                    "name": "AMAZON.YesIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.NoIntent",
+                    "samples": []
+                },
+                {
                     "name": "AMAZON.StopIntent",
                     "samples": []
                 },
@@ -27,6 +35,21 @@
                         "play music by {query}",
                         "play song {query}",
                         "play {query}"
+                    ]
+                },
+                {
+                    "name": "PlayPlaylistIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "play playlist {query}",
+                        "play the playlist {query}",
+                        "play my playlist {query}",
+                        "play {query} playlist"
                     ]
                 },
                 {
@@ -89,6 +112,55 @@
                     ]
                 },
                 {
+                    "name": "AddToPlaylistIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "add this track to playlist {query}",
+                        "add this song to playlist {query}",
+                        "add track to playlist {query}",
+                        "add song to playlist {query}",
+                        "add this track to a new playlist {query}",
+                        "add this song to a new playlist {query}",
+                        "add track to a new playlist {query}",
+                        "add song to a new playlist {query}"
+                    ]
+                },
+                {
+                    "name": "RemoveFromPlaylistIntent",
+                    "slots": [],
+                    "samples": [
+                        "delete this track from playlist",
+                        "delete this song from playlist",
+                        "remove this track from playlist",
+                        "remove this song from playlist",
+                        "take this track off the playlist",
+                        "take this song off the playlist"
+                    ]
+                },
+                {
+                    "name": "DeletePlaylistIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "delete playlist",
+                        "delete the playlist",
+                        "delete this playlist",
+                        "delete playlist {query}",
+                        "delete the playlist {query}",
+                        "remove playlist {query}",
+                        "remove the playlist {query}"
+                    ]
+                },
+                {
                     "name": "ShuffleMusicIntent",
                     "slots": [
                         {
@@ -105,6 +177,21 @@
                         "shuffle tracks by {query}",
                         "shuffle songs by {query}",
                         "shuffle music by {query}"
+                    ]
+                },
+                {
+                    "name": "ShufflePlaylistIntent",
+                    "slots": [
+                        {
+                            "name": "query",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "shuffle playlist {query}",
+                        "shuffle the playlist {query}",
+                        "shuffle my playlist {query}",
+                        "shuffle {query} playlist"
                     ]
                 }
             ],
