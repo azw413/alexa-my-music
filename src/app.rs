@@ -58,6 +58,7 @@ async fn health(State(state): State<AppState>) -> impl IntoResponse {
             "current_index": queue.current_index,
             "length": queue.tokens.len(),
             "current_token": queue.current_token(),
+            "next_token": queue.peek_next_token(),
         })
     });
 
@@ -472,6 +473,98 @@ async fn handle_alexa(
             other => AlexaResponseEnvelope::not_supported(&settings.skill_name, other),
         }
         }
+        AlexaRequest::AudioPlayerPlaybackStarted {
+            token,
+            offset_in_milliseconds,
+        } => {
+            info!(
+                alexa_version = %request_version,
+                token = %token,
+                offset_in_milliseconds,
+                "received AudioPlayer.PlaybackStarted"
+            );
+            AlexaResponseEnvelope::session_ended()
+        }
+        AlexaRequest::AudioPlayerPlaybackFinished {
+            token,
+            offset_in_milliseconds,
+        } => {
+            info!(
+                alexa_version = %request_version,
+                token = %token,
+                offset_in_milliseconds,
+                "received AudioPlayer.PlaybackFinished"
+            );
+            AlexaResponseEnvelope::session_ended()
+        }
+        AlexaRequest::AudioPlayerPlaybackStopped {
+            token,
+            offset_in_milliseconds,
+        } => {
+            info!(
+                alexa_version = %request_version,
+                token = %token,
+                offset_in_milliseconds,
+                "received AudioPlayer.PlaybackStopped"
+            );
+            AlexaResponseEnvelope::session_ended()
+        }
+        AlexaRequest::AudioPlayerPlaybackNearlyFinished {
+            token,
+            offset_in_milliseconds,
+        } => {
+            info!(
+                alexa_version = %request_version,
+                token = %token,
+                offset_in_milliseconds,
+                "received AudioPlayer.PlaybackNearlyFinished"
+            );
+
+            let next_track = {
+                let mut queue = state.queue.lock().await;
+                queue
+                    .as_mut()
+                    .and_then(|queue| queue.enqueue_next_after(&token))
+                    .and_then(|next_token| catalog.track_by_token(next_token))
+                    .cloned()
+            };
+
+            match next_track {
+                Some(track) => {
+                    info!(
+                        current_token = %token,
+                        next_token = %track.token,
+                        next_title = %track.title,
+                        next_path = %track.relative_path.display(),
+                        "enqueued next track for queue continuation"
+                    );
+                    AlexaResponseEnvelope::enqueue(
+                        format!("{}/audio/{}", settings.public_base_url, track.token),
+                        track.token.clone(),
+                        token,
+                    )
+                }
+                None => {
+                    info!(current_token = %token, "no further track available to enqueue");
+                    AlexaResponseEnvelope::session_ended()
+                }
+            }
+        }
+        AlexaRequest::AudioPlayerPlaybackFailed {
+            token,
+            offset_in_milliseconds,
+            error,
+        } => {
+            warn!(
+                alexa_version = %request_version,
+                token = %token,
+                offset_in_milliseconds,
+                error_type = error.as_ref().and_then(|error| error.r#type.as_deref()).unwrap_or("unknown"),
+                error_message = error.as_ref().and_then(|error| error.message.as_deref()).unwrap_or(""),
+                "received AudioPlayer.PlaybackFailed"
+            );
+            AlexaResponseEnvelope::session_ended()
+        }
         AlexaRequest::SessionEndedRequest {} => {
             info!(alexa_version = %request_version, "received SessionEndedRequest");
             AlexaResponseEnvelope::session_ended()
@@ -558,6 +651,10 @@ impl PlaybackQueue {
         self.tokens.get(self.current_index).map(String::as_str)
     }
 
+    fn peek_next_token(&self) -> Option<&str> {
+        self.tokens.get(self.current_index + 1).map(String::as_str)
+    }
+
     fn advance(&mut self) -> Option<&str> {
         if self.current_index + 1 >= self.tokens.len() {
             return None;
@@ -574,6 +671,12 @@ impl PlaybackQueue {
 
         self.current_index -= 1;
         self.current_token()
+    }
+
+    fn enqueue_next_after(&mut self, token: &str) -> Option<&str> {
+        let index = self.tokens.iter().position(|candidate| candidate == token)?;
+        self.current_index = index;
+        self.peek_next_token()
     }
 
     fn shuffle_remaining(&mut self) -> usize {

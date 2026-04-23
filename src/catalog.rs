@@ -658,7 +658,9 @@ fn search_blob_matches(blob: &str, query: &str) -> bool {
             if token.chars().all(|c| c.is_ascii_digit()) {
                 blob_tokens.iter().any(|candidate| candidate == token)
             } else {
-                blob_tokens.iter().any(|candidate| candidate == token || candidate.contains(token))
+                blob_tokens
+                    .iter()
+                    .any(|candidate| token_matches(candidate, token))
             }
         })
 }
@@ -679,7 +681,11 @@ fn score_track_match(track: &CatalogTrack, query: &str) -> i32 {
     for token in &query_tokens {
         if blob_tokens.iter().any(|candidate| candidate == token) {
             score += if token.chars().all(|c| c.is_ascii_digit()) { 40 } else { 12 };
-        } else if token.len() > 3 && blob_tokens.iter().any(|candidate| candidate.contains(token)) {
+        } else if token.len() > 3
+            && blob_tokens
+                .iter()
+                .any(|candidate| token_matches(candidate, token))
+        {
             score += 4;
         } else {
             return 0;
@@ -771,6 +777,7 @@ pub fn normalize_title(value: &str) -> String {
     let collapsed = lowered
         .replace("'s", "")
         .replace("’s", "")
+        .replace('#', " number ")
         .replace("symphonien", "symphony")
         .replace("symphonie", "symphony")
         .replace("no.", "number")
@@ -794,7 +801,7 @@ pub fn normalize_title(value: &str) -> String {
         .replace("eighth", "8")
         .replace("ninth", "9");
 
-    collapsed
+    split_letter_digit_boundaries(&collapsed)
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c.is_whitespace() {
@@ -807,4 +814,70 @@ pub fn normalize_title(value: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+fn token_matches(candidate: &str, token: &str) -> bool {
+    if candidate == token || candidate.contains(token) || token.contains(candidate) {
+        return true;
+    }
+
+    let candidate_singular = singularize_token(candidate);
+    let token_singular = singularize_token(token);
+    candidate_singular == token_singular
+        || candidate_singular.contains(&token_singular)
+        || token_singular.contains(&candidate_singular)
+}
+
+fn singularize_token(token: &str) -> String {
+    if token.len() > 4 && token.ends_with('s') {
+        token[..token.len() - 1].to_owned()
+    } else {
+        token.to_owned()
+    }
+}
+
+fn split_letter_digit_boundaries(value: &str) -> String {
+    let mut output = String::with_capacity(value.len() + 8);
+    let mut prev_kind = None;
+
+    for ch in value.chars() {
+        let kind = if ch.is_ascii_alphabetic() {
+            Some('a')
+        } else if ch.is_ascii_digit() {
+            Some('d')
+        } else if ch.is_whitespace() {
+            Some('w')
+        } else {
+            Some('o')
+        };
+
+        if matches!((prev_kind, kind), (Some('a'), Some('d')) | (Some('d'), Some('a'))) {
+            output.push(' ');
+        }
+
+        output.push(ch);
+        prev_kind = kind;
+    }
+
+    output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{normalize_title, search_blob_matches};
+
+    #[test]
+    fn normalizes_number_markers_and_letter_digit_boundaries() {
+        assert_eq!(
+            normalize_title("Symphonie Nr.3 Es-dur op.55"),
+            "symphony number 3 es dur op 55"
+        );
+        assert_eq!(normalize_title("Symphony #3"), "symphony number 3");
+        assert_eq!(normalize_title("Op125"), "op 125");
+    }
+
+    #[test]
+    fn matches_simple_plural_differences() {
+        assert!(search_blob_matches("kenco classic fm classic collection", "kenco classics"));
+    }
 }

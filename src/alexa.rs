@@ -14,6 +14,33 @@ pub struct AlexaRequestEnvelope {
 pub enum AlexaRequest {
     LaunchRequest {},
     IntentRequest { intent: AlexaIntent },
+    AudioPlayerPlaybackStarted {
+        token: String,
+        #[serde(rename = "offsetInMilliseconds", default)]
+        offset_in_milliseconds: u64,
+    },
+    AudioPlayerPlaybackFinished {
+        token: String,
+        #[serde(rename = "offsetInMilliseconds", default)]
+        offset_in_milliseconds: u64,
+    },
+    AudioPlayerPlaybackStopped {
+        token: String,
+        #[serde(rename = "offsetInMilliseconds", default)]
+        offset_in_milliseconds: u64,
+    },
+    AudioPlayerPlaybackNearlyFinished {
+        token: String,
+        #[serde(rename = "offsetInMilliseconds", default)]
+        offset_in_milliseconds: u64,
+    },
+    AudioPlayerPlaybackFailed {
+        token: String,
+        #[serde(rename = "offsetInMilliseconds", default)]
+        offset_in_milliseconds: u64,
+        #[serde(default)]
+        error: Option<AlexaPlaybackError>,
+    },
     SessionEndedRequest {},
 }
 
@@ -28,6 +55,14 @@ pub struct AlexaIntent {
 pub struct AlexaSlot {
     #[serde(default)]
     pub value: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AlexaPlaybackError {
+    #[serde(default)]
+    pub message: Option<String>,
+    #[serde(default)]
+    pub r#type: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -77,6 +112,8 @@ pub struct AudioItem {
 pub struct AudioStream {
     pub token: String,
     pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected_previous_token: Option<String>,
     pub offset_in_milliseconds: u64,
 }
 
@@ -123,6 +160,7 @@ impl AlexaResponseEnvelope {
                         stream: AudioStream {
                             token,
                             url,
+                            expected_previous_token: None,
                             offset_in_milliseconds: 0,
                         },
                     },
@@ -143,6 +181,7 @@ impl AlexaResponseEnvelope {
                         stream: AudioStream {
                             token,
                             url,
+                            expected_previous_token: None,
                             offset_in_milliseconds: 0,
                         },
                     },
@@ -166,6 +205,7 @@ impl AlexaResponseEnvelope {
                         stream: AudioStream {
                             token,
                             url,
+                            expected_previous_token: None,
                             offset_in_milliseconds: 0,
                         },
                     },
@@ -209,6 +249,27 @@ impl AlexaResponseEnvelope {
             response: AlexaResponse {
                 output_speech: None,
                 directives: Vec::new(),
+                should_end_session: true,
+            },
+        }
+    }
+
+    pub fn enqueue(url: String, token: String, expected_previous_token: String) -> Self {
+        Self {
+            version: "1.0",
+            response: AlexaResponse {
+                output_speech: None,
+                directives: vec![Directive::AudioPlayerPlay {
+                    play_behavior: "ENQUEUE",
+                    audio_item: AudioItem {
+                        stream: AudioStream {
+                            token,
+                            url,
+                            expected_previous_token: Some(expected_previous_token),
+                            offset_in_milliseconds: 0,
+                        },
+                    },
+                }],
                 should_end_session: true,
             },
         }
