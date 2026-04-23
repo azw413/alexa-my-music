@@ -14,26 +14,31 @@ pub struct AlexaRequestEnvelope {
 pub enum AlexaRequest {
     LaunchRequest {},
     IntentRequest { intent: AlexaIntent },
+    #[serde(rename = "AudioPlayer.PlaybackStarted")]
     AudioPlayerPlaybackStarted {
         token: String,
         #[serde(rename = "offsetInMilliseconds", default)]
         offset_in_milliseconds: u64,
     },
+    #[serde(rename = "AudioPlayer.PlaybackFinished")]
     AudioPlayerPlaybackFinished {
         token: String,
         #[serde(rename = "offsetInMilliseconds", default)]
         offset_in_milliseconds: u64,
     },
+    #[serde(rename = "AudioPlayer.PlaybackStopped")]
     AudioPlayerPlaybackStopped {
         token: String,
         #[serde(rename = "offsetInMilliseconds", default)]
         offset_in_milliseconds: u64,
     },
+    #[serde(rename = "AudioPlayer.PlaybackNearlyFinished")]
     AudioPlayerPlaybackNearlyFinished {
         token: String,
         #[serde(rename = "offsetInMilliseconds", default)]
         offset_in_milliseconds: u64,
     },
+    #[serde(rename = "AudioPlayer.PlaybackFailed")]
     AudioPlayerPlaybackFailed {
         token: String,
         #[serde(rename = "offsetInMilliseconds", default)]
