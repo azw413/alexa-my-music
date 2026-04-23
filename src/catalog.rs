@@ -215,7 +215,7 @@ impl Catalog {
     }
 
     pub fn resolve_query(&self, query: &str) -> Option<PlaybackSelection> {
-        let normalized = normalize_title(query);
+        let normalized = normalize_query_subject(query);
         if normalized.is_empty() {
             return None;
         }
@@ -288,7 +288,7 @@ impl Catalog {
     }
 
     pub fn summarize_query(&self, query: &str) -> Option<CatalogSummary> {
-        let normalized = normalize_catalog_subject(query);
+        let normalized = normalize_query_subject(query);
         if normalized.is_empty() {
             return None;
         }
@@ -471,7 +471,7 @@ fn top_examples(tracks: &[CatalogTrack], limit: usize) -> Vec<String> {
     examples
 }
 
-fn normalize_catalog_subject(query: &str) -> String {
+fn normalize_query_subject(query: &str) -> String {
     let normalized = normalize_title(query);
     for prefix in [
         "works by ",
@@ -479,9 +479,13 @@ fn normalize_catalog_subject(query: &str) -> String {
         "songs by ",
         "song by ",
         "music by ",
+        "tracks by ",
+        "track by ",
         "anything by ",
         "albums by ",
         "album by ",
+        "some songs by ",
+        "some music by ",
         "by ",
     ] {
         if let Some(rest) = normalized.strip_prefix(prefix) {
@@ -817,7 +821,7 @@ pub fn normalize_title(value: &str) -> String {
 }
 
 fn token_matches(candidate: &str, token: &str) -> bool {
-    if candidate == token || candidate.contains(token) || token.contains(candidate) {
+    if candidate == token || candidate.contains(token) {
         return true;
     }
 
@@ -825,7 +829,6 @@ fn token_matches(candidate: &str, token: &str) -> bool {
     let token_singular = singularize_token(token);
     candidate_singular == token_singular
         || candidate_singular.contains(&token_singular)
-        || token_singular.contains(&candidate_singular)
 }
 
 fn singularize_token(token: &str) -> String {
@@ -864,7 +867,7 @@ fn split_letter_digit_boundaries(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize_title, search_blob_matches};
+    use super::{normalize_query_subject, normalize_title, search_blob_matches};
 
     #[test]
     fn normalizes_number_markers_and_letter_digit_boundaries() {
@@ -879,5 +882,17 @@ mod tests {
     #[test]
     fn matches_simple_plural_differences() {
         assert!(search_blob_matches("kenco classic fm classic collection", "kenco classics"));
+    }
+
+    #[test]
+    fn does_not_match_query_against_shorter_catalog_tokens() {
+        assert!(!search_blob_matches("blue rondo a la turk", "abba"));
+    }
+
+    #[test]
+    fn strips_playback_query_wrapper_phrases() {
+        assert_eq!(normalize_query_subject("songs by bob Dylan"), "bob dylan");
+        assert_eq!(normalize_query_subject("shuffle music by Abba"), "shuffle music by abba");
+        assert_eq!(normalize_query_subject("music by Abba"), "abba");
     }
 }
